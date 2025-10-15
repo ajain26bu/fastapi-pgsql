@@ -1,0 +1,32 @@
+services:
+  postgres:
+    # Postgres 16.7
+    image: postgres@sha256:a35ec42526e3c522eb13b4d82eddaee875d0ac6ca9eb5cc5607e412854478c71
+    restart: always
+    volumes:
+      - ${PWD}/bin/postgres/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: userdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d userdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      network: host
+    ports:
+      - "8000:8000"
+    volumes:
+      - ${PWD}/app:/opt/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=host=postgres dbname=userdb user=postgres password=postgres
